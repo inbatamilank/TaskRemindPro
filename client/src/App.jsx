@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import TaskForm from './components/TaskForm';
 import TaskList from './components/TaskList';
 import { taskService } from './services/api';
@@ -9,12 +9,28 @@ function App() {
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const intervalRef = useRef(null);
 
   useEffect(() => {
     loadTasks();
     requestNotificationPermission();
-    startReminderChecker();
   }, []);
+
+  useEffect(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+    }
+
+    intervalRef.current = setInterval(() => {
+      checkReminders();
+    }, 30000);
+
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, [tasks]);
 
   const requestNotificationPermission = () => {
     if ('Notification' in window && Notification.permission === 'default') {
@@ -97,12 +113,6 @@ function App() {
   const handleCancelForm = () => {
     setShowForm(false);
     setEditingTask(null);
-  };
-
-  const startReminderChecker = () => {
-    setInterval(() => {
-      checkReminders();
-    }, 30000);
   };
 
   const checkReminders = () => {
